@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰花錢活動別找</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2535/2535556.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="不要溺愛日男">
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* 原本的 CSS 樣式 */
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        :root {
+            --sakura-pink: #ffb7c5;
+            --strawberry-milk: #fce4ec;
+            --lavender: #e1bee7;
+            --cocoa: #5d4037;
+            --bg-color: #fff9fa;
+        }
+
+        body {
+            font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--cocoa);
+            margin: 0; padding: 15px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .card {
+            width: 100%; max-width: 450px; background: white;
+            border-radius: 25px; padding: 25px;
+            box-shadow: 0 10px 25px rgba(255, 183, 197, 0.2);
+            margin-bottom: 20px; box-sizing: border-box;
+            border: 2px solid var(--strawberry-milk);
+        }
+
+        .collapsible-content { display: none; margin-top: 15px; }
+        .active .collapsible-content { display: block; }
+
+        h2 { color: var(--sakura-pink); text-align: center; margin-top: 0; font-size: 1.5em; }
+        h3 { color: var(--lavender); font-size: 1.1em; border-bottom: 2px dashed var(--strawberry-milk); padding-bottom: 5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+
+        .input-row { margin-bottom: 15px; }
+        label { display: block; font-size: 0.85em; margin-bottom: 5px; font-weight: bold; color: var(--sakura-pink); }
+        
+        input, select {
+            width: 100%; padding: 12px; border: 2px solid var(--strawberry-milk);
+            border-radius: 15px; font-size: 16px; background: #fff; color: var(--cocoa);
+            box-sizing: border-box; outline: none;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        button {
+            width: 100%; padding: 14px; border: none; border-radius: 30px;
+            font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px;
+            background: linear-gradient(135deg, var(--sakura-pink), var(--lavender));
+            color: white; box-shadow: 0 4px 10px rgba(255, 183, 197, 0.4);
+        }
+
+        .secondary-btn { background: white; color: var(--sakura-pink); border: 2px solid var(--sakura-pink); box-shadow: none; font-size: 13px; padding: 8px; }
+
+        .pagination-ctrl { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 15px; }
+        .page-btn { width: auto; padding: 6px 15px; margin: 0; font-size: 13px; }
+        .page-btn:disabled { border-color: #eee; color: #ccc; cursor: not-allowed; }
+
+        #photoPreview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 15px; display: none; margin-top: 10px; border: 2px dashed var(--sakura-pink); }
+
+        .record-card { background: white; border: 1px solid var(--strawberry-milk); border-radius: 20px; padding: 15px; margin-bottom: 12px; display: flex; gap: 12px; transition: 0.2s; cursor: pointer; }
+        .record-card:hover { border-color: var(--sakura-pink); }
+        .record-info { flex: 1; }
+        .record-photo { width: 70px; height: 70px; border-radius: 12px; object-fit: cover; background: #fff5f7; }
+
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; background: var(--strawberry-milk); font-size: 0.7em; margin-right: 4px; color: var(--sakura-pink); }
+
+        .stats-box { background: #fffaf0; padding: 15px; border-radius: 20px; border: 1px solid #ffe0b2; }
+        .stat-item { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--sakura-pink); padding: 8px 0; }
+        
+        canvas { max-width: 100%; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="inputSection">
+    <h2 id="formTitle">🙄 不要溺愛日男 🤦🏻‍♀️</h2>
+    <div class="input-row">
+        <label>日期與品項</label>
+        <div class="grid-2">
+            <input type="date" id="date">
+            <input type="text" id="itemName" placeholder="買了什麼？">
+        </div>
+    </div>
+    <div class="grid-2">
+        <div class="input-row"><label>對象</label><select id="idolSelect"></select></div>
+        <div class="input-row"><label>類別</label><select id="categorySelect"></select></div>
+    </div>
+    <div class="grid-2">
+        <div class="input-row"><label>日幣 (¥)</label><input type="number" id="jpyAmount" value="0"></div>
+        <div class="input-row"><label>台幣 ($)</label><input type="number" id="twdAmount" value="0"></div>
+    </div>
+    <div class="input-row">
+        <label>📸 戰利品照片 (自動壓縮)</label>
+        <input type="file" id="photoInput" accept="image/*" onchange="compressAndPreview(this)">
+        <img id="photoPreview">
+    </div>
+    <button onclick="addRecord()" id="submitBtn">送出紀錄 ✨</button>
+    <button id="cancelEditBtn" class="secondary-btn" style="display:none;" onclick="resetForm()">取消編輯</button>
+</div>
+
+<div class="card">
+    <h3>📜 支出明細</h3>
+    <div id="recordList"></div>
+    <div id="pagination" class="pagination-ctrl"></div>
+</div>
+
+<div class="card collapsible" id="chartCard">
+    <h3 onclick="toggleCard('chartCard')">🤑 星達拓的盤子 <span>▼</span></h3>
+    <div class="collapsible-content">
+        <canvas id="idolChart"></canvas>
+        <hr style="border: 1px dashed var(--strawberry-milk); margin: 20px 0;">
+        <canvas id="catChart"></canvas>
+    </div>
+</div>
+
+<div class="card collapsible" id="statsCard">
+    <h3 onclick="toggleCard('statsCard')">📊 年度總結 🌸 <span>▼</span></h3>
+    <div class="collapsible-content">
+        <div id="statsSummary" class="stats-box"></div>
+        <div class="grid-2" style="margin-top:15px;">
+            <button class="secondary-btn" onclick="exportToExcel()">📥 Excel</button>
+            <button class="secondary-btn" onclick="exportToImage()">🖼️ 存圖</button>
+        </div>
+    </div>
+</div>
+
+<div class="card collapsible" id="manageCard">
+    <h3 onclick="toggleCard('manageCard')">⚙️ 管理選單 <span>▼</span></h3>
+    <div class="collapsible-content">
+        <label>新增對象</label>
+        <div class="grid-2"><input type="text" id="newIdol" placeholder="名字"><button class="secondary-btn" onclick="addNewItem('idols', 'newIdol')">加入</button></div>
+        <label style="margin-top:10px;">新增類別</label>
+        <div class="grid-2"><input type="text" id="newCat" placeholder="如:應援"><button class="secondary-btn" onclick="addNewItem('categories', 'newCat')">加入</button></div>
+    </div>
+</div>
+
+<script>
+    // 原本的 JS 邏輯
+    let records = JSON.parse(localStorage.getItem('idol_v4_records')) || [];
+    let idols = JSON.parse(localStorage.getItem('idol_v4_list')) || ['未分類'];
+    let categories = JSON.parse(localStorage.getItem('idol_v4_cats')) || ['其他'];
+    let currentBase64 = "";
+    let editIndex = -1;
+    let myIdolChart = null;
+    let myCatChart = null;
+
+    let currentPage = 1;
+    const recordsPerPage = 15;
+
+    function compressAndPreview(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.src = e.target.result;
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                let width = img.width, height = img.height, max_size = 800;
+                if (width > height && width > max_size) { height *= max_size / width; width = max_size; }
+                else if (height > max_size) { width *= max_size / height; height = max_size; }
+                canvas.width = width; canvas.height = height;
+                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                currentBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                document.getElementById('photoPreview').src = currentBase64;
+                document.getElementById('photoPreview').style.display = 'block';
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function toggleCard(id) {
+        const card = document.getElementById(id);
+        card.classList.toggle('active');
+        if (id === 'chartCard' && card.classList.contains('active')) setTimeout(drawCharts, 100);
+    }
+
+    function updateDropdowns() {
+        document.getElementById('idolSelect').innerHTML = idols.map(i => `<option value="${i}">${i}</option>`).join('');
+        document.getElementById('categorySelect').innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function addNewItem(type, inputId) {
+        const val = document.getElementById(inputId).value.trim();
+        if(!val) return;
+        if(type === 'idols') idols.push(val); else categories.push(val);
+        localStorage.setItem(type === 'idols' ? 'idol_v4_list' : 'idol_v4_cats', JSON.stringify(type === 'idols' ? idols : categories));
+        document.getElementById(inputId).value = '';
+        updateDropdowns();
+    }
+
+    function addRecord() {
+        const item = document.getElementById('itemName').value;
+        if (!item) { alert("請輸入項目名稱唷！"); return; }
+        const record = {
+            date: document.getElementById('date').value,
+            item: item,
+            idol: document.getElementById('idolSelect').value,
+            category: document.getElementById('categorySelect').value,
+            jpy: parseFloat(document.getElementById('jpyAmount').value) || 0,
+            twd: parseFloat(document.getElementById('twdAmount').value) || 0,
+            photo: currentBase64 
+        };
+        if (editIndex > -1) records[editIndex] = record;
+        else {
+            records.unshift(record);
+            currentPage = 1;
+        }
+        saveAndRefresh();
+        resetForm();
+    }
+
+    function editRecord(idx) {
+        const realIdx = (currentPage - 1) * recordsPerPage + idx;
+        editIndex = realIdx;
+        const r = records[realIdx];
+        document.getElementById('date').value = r.date;
+        document.getElementById('itemName').value = r.item;
+        document.getElementById('idolSelect').value = r.idol;
+        document.getElementById('categorySelect').value = r.category;
+        document.getElementById('jpyAmount').value = r.jpy;
+        document.getElementById('twdAmount').value = r.twd;
+        currentBase64 = r.photo || "";
+        if (currentBase64) {
+            document.getElementById('photoPreview').src = currentBase64;
+            document.getElementById('photoPreview').style.display = 'block';
+        }
+        document.getElementById('formTitle').innerText = "🍓 修改這筆紀錄";
+        document.getElementById('submitBtn').innerText = "完成修改";
+        document.getElementById('cancelEditBtn').style.display = "block";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteRecord(idx) {
+        const realIdx = (currentPage - 1) * recordsPerPage + idx;
+        if(confirm("確定刪除嗎？")) {
+            records.splice(realIdx, 1);
+            saveAndRefresh();
+        }
+    }
+
+    function resetForm() {
+        editIndex = -1;
+        document.getElementById('itemName').value = '';
+        document.getElementById('jpyAmount').value = 0;
+        document.getElementById('twdAmount').value = 0;
+        document.getElementById('photoPreview').style.display = 'none';
+        document.getElementById('photoInput').value = '';
+        document.getElementById('formTitle').innerText = "🙄 不要溺愛日男 🤦🏻‍♀️";
+        document.getElementById('submitBtn').innerText = "送出紀錄 ✨";
+        document.getElementById('cancelEditBtn').style.display = "none";
+        currentBase64 = "";
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('idol_v4_records', JSON.stringify(records));
+        render();
+        if (document.getElementById('chartCard').classList.contains('active')) drawCharts();
+    }
+
+    function render() {
+        const listDiv = document.getElementById('recordList');
+        const paginationDiv = document.getElementById('pagination');
+        const totalPages = Math.ceil(records.length / recordsPerPage) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * recordsPerPage;
+        const paginatedData = records.slice(start, start + recordsPerPage);
+
+        listDiv.innerHTML = paginatedData.map((r, idx) => `
+            <div class="record-card" onclick="editRecord(${idx})">
+                ${r.photo ? `<img src="${r.photo}" class="record-photo">` : `<div class="record-photo" style="font-size:10px;display:flex;align-items:center;justify-content:center;color:#ccc;">No Pic</div>`}
+                <div class="record-info">
+                    <div style="display:flex; justify-content:space-between; font-size:0.7em; color:#aaa;">
+                        <span>📅 ${r.date}</span>
+                        <span onclick="event.stopPropagation(); deleteRecord(${idx})" style="color:var(--sakura-pink); cursor:pointer;">❌</span>
+                    </div>
+                    <div style="font-weight:bold; margin:2px 0;">${r.item}</div>
+                    <span class="tag">${r.idol}</span><span class="tag">${r.category}</span>
+                    <div style="font-size:0.85em; margin-top:5px; color:var(--cocoa);">
+                        ¥${r.jpy.toLocaleString()} → <strong>$${r.twd.toLocaleString()}</strong>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        paginationDiv.innerHTML = `
+            <button class="page-btn secondary-btn" onclick="changePage(-1)" ${currentPage === 1 ? 'disabled' : ''}>上一頁</button>
+            <span style="font-size:13px; color:var(--cocoa); font-weight:bold;">${currentPage} / ${totalPages}</span>
+            <button class="page-btn secondary-btn" onclick="changePage(1)" ${currentPage === totalPages ? 'disabled' : ''}>下一頁</button>
+        `;
+        updateStats();
+    }
+
+    function changePage(step) {
+        currentPage += step;
+        render();
+        document.querySelector('h3').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function updateStats() {
+        const targetYear = "2026";
+        const thisYear = records.filter(r => r.date.startsWith(targetYear));
+        let total = 0, idolMap = {}, catMap = {};
+        thisYear.forEach(r => {
+            total += r.twd;
+            idolMap[r.idol] = (idolMap[r.idol] || 0) + r.twd;
+            catMap[r.category] = (catMap[r.category] || 0) + r.twd;
+        });
+        const topIdol = Object.keys(idolMap).reduce((a, b) => idolMap[a] > idolMap[b] ? a : b, "無");
+        const topCat = Object.keys(catMap).reduce((a, b) => catMap[a] > catMap[b] ? a : b, "無");
+
+        document.getElementById('statsSummary').innerHTML = `
+            <div class="stat-item"><span>💌 2026 總金額</span> <strong>$${total.toLocaleString()}</strong></div>
+            <div class="stat-item"><span>🧸 是的我超愛</span> <strong>${topIdol}</strong></div>
+            <div class="stat-item"><span>🍓 不需要但想要</span> <strong>${topCat}</strong></div>
+        `;
+    }
+
+    function drawCharts() {
+        const idolMap = {}, catMap = {};
+        records.forEach(r => {
+            idolMap[r.idol] = (idolMap[r.idol] || 0) + r.twd;
+            catMap[r.category] = (catMap[r.category] || 0) + r.twd;
+        });
+        const colors = ['#ffb7c5', '#e1bee7', '#ffccbc', '#b2dfdb', '#fff9c4', '#f8bbd0', '#d1c4e9'];
+        if (myIdolChart) myIdolChart.destroy();
+        if (myCatChart) myCatChart.destroy();
+        myIdolChart = new Chart(document.getElementById('idolChart'), {
+            type: 'doughnut',
+            data: { labels: Object.keys(idolMap), datasets: [{ data: Object.values(idolMap), backgroundColor: colors }] },
+            options: { plugins: { title: { display: true, text: '對象支出分佈', color: '#ffb7c5' } } }
+        });
+        myCatChart = new Chart(document.getElementById('catChart'), {
+            type: 'doughnut',
+            data: { labels: Object.keys(catMap), datasets: [{ data: Object.values(catMap), backgroundColor: colors }] },
+            options: { plugins: { title: { display: true, text: '類別支出分佈', color: '#e1bee7' } } }
+        });
+    }
+
+    function exportToExcel() {
+        const data = records.map(r => ({ "日期": r.date, "項目": r.item, "偶像": r.idol, "類別": r.category, "日幣": r.jpy, "台幣": r.twd }));
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "2026支出帳本");
+        XLSX.writeFile(wb, `溺愛帳本_2026.xlsx`);
+    }
+
+    function exportToImage() {
+        const target = document.getElementById('statsCard');
+        target.classList.add('active');
+        html2canvas(target).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `年度統計.png`; link.href = canvas.toDataURL(); link.click();
+        });
+    }
+
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+    updateDropdowns();
+    render();
+
+    // --- PWA 註冊腳本 ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('PWA 已啟動！', reg))
+          .catch(err => console.log('註冊失敗：', err));
+      });
+    }
+</script>
+
+</body>
+</html>

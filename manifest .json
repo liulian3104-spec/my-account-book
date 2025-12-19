@@ -1,0 +1,20 @@
+{
+  "short_name": "溺愛帳本",
+  "name": "不要溺愛日男支出管理",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2535/2535556.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2535/2535556.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "./index.html",
+  "display": "standalone",
+  "theme_color": "#ffb7c5",
+  "background_color": "#fff9fa"
+}
